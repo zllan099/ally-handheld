@@ -2,7 +2,7 @@
 # Chargé par « . ally-commun.ps1 » : il ne fait rien tout seul.
 
 $AllyNom = 'Ally Handheld'
-$AllyVersion = '2.0'
+$AllyVersion = '2.1'
 $AllyAuteur = 'VramZero'
 $AllyMoteur = 'jaxe 2026.12.11.1'
 $AllyTitre = '7952987A'
@@ -15,10 +15,18 @@ $AllyLogs = Join-Path $AllyRacine 'logs'
 $AllyIni = Join-Path $AllyRacine 'options.ini'
 $AllyJeuFichier = Join-Path $AllyRacine 'game-dir.txt'
 
+# Textes en français et en anglais : T 'clé'.
+. (Join-Path $AllyBin 'ally-textes.ps1')
+
+# Couleurs du lanceur, données aussi au menu F10 et au panneau F9 du jeu (#RRGGBB).
+$AllyCouleurAccent = '#FF6A3D'
+$AllyCouleurFond = '#16171C'
+
 # ---------- Options (options.ini) : valeur par défaut et valeurs permises ----------
 $AllyDefauts = [ordered]@{
     budget_textures = '2000'; textures_en_dessous = '2'; distance = '0.5'; images_par_seconde = '30'
-    generation_images = 'off'; upscaler = 'performance'; correctif_amd = 'off'; verif_ram = 'on'
+    generation_images = 'off'; upscaler = 'performance'; anti_lag = 'on'; correctif_amd = 'off'; verif_ram = 'on'
+    langue = 'auto'
 }
 $AllyChoix = [ordered]@{
     textures_en_dessous = [ordered]@{ '2' = '2 levels down'; '1' = '1 level down'; '0' = 'full' }
@@ -26,21 +34,25 @@ $AllyChoix = [ordered]@{
     images_par_seconde = @('30', '40', '60')
     generation_images = @('off', '2x')
     upscaler = [ordered]@{ 'performance' = 'performance'; 'balanced' = 'balanced'; 'quality' = 'quality'; 'ultra-performance' = 'ultra performance' }
+    anti_lag = @('on', 'off')
     correctif_amd = @('off', 'on')
     verif_ram = @('on', 'off')
+    langue = @('auto', 'fr', 'en')
 }
 
 # Réglages du jeu fixés pour la ROG Ally (Z1 Extreme, Radeon 780M, 16 Go partagés avec Windows), écrits dans
 # settings.ini à chaque partie. Ils réduisent ce que le jeu demande en mémoire, pour que les textures tiennent
 # dans le budget sans prendre la RAM de Windows.
 $AllyProfil = [ordered]@{
-    resolution = '1280x720'; display_mode = 'borderless'; anti_lag = 'on'; fsr_version = '3.1'; ultrawide = 'off'
+    resolution = '1280x720'; display_mode = 'borderless'; fsr_version = '3.1'; ultrawide = 'off'
     upscaler_sharpening = '0.3'; motion_blur = 'off'; grass_lod = '0.5'
     texture_quality = 'low'; texture_streaming_quality = 'low'; ped_max_texture_quality = 'low'
     ped_prop_max_texture_quality = 'low'; vehicle_max_texture_quality = 'low'; hair_gpu_memory_budget = 'low'
     bvh_quality = 'low'; rt_dynamic_shadows = 'off'; directional_shadow_quality = 'low'; local_shadow_quality = 'low'
     shadow_soft_shadows = 'low'; world_height_shadow_quality = '0'; directional_screen_space_shadow_quality = '0'
-    global_illumination_quality = 'low'; lighting_quality = 'low'; reflection_quality = 'low'; mirror_quality = 'low'
+    # Illumination globale : medium, comme le profil Low end de jaxe (en low, la lumière qui rebondit scintille ;
+    # test du 2026-12-15 : contours bleus autour des objets la nuit avec low).
+    global_illumination_quality = 'medium'; lighting_quality = 'low'; reflection_quality = 'low'; mirror_quality = 'low'
     volumetrics_quality = 'low'; volumetrics_lighting_quality = 'low'; particle_quality = 'low'
     subsurface_scatter_quality = 'low'; alpha_transmission = 'low'; decal_quality = 'low'; deepsurface_quality = 'low'
     fur_display_quality = 'low'; pom_quality = 'low'; tree_quality = 'low'; tree_tessellation_enabled = 'off'
@@ -51,27 +63,31 @@ $AllyProfil = [ordered]@{
 function Read-AllyOptions {
     $opt = [ordered]@{}
     foreach ($k in $AllyDefauts.Keys) { $opt[$k] = $AllyDefauts[$k] }
-    $warn = New-Object System.Collections.Generic.List[string]
+    $inconnues = New-Object System.Collections.Generic.List[string]
     if (Test-Path -LiteralPath $AllyIni) {
         foreach ($line in [IO.File]::ReadAllLines($AllyIni)) {
             $t = ($line -replace ';.*$', '').Trim()
             if (-not $t) { continue }
             $k, $v = $t -split '=', 2 | ForEach-Object { $_.Trim().ToLowerInvariant() }
-            if ($null -eq $v -or -not $opt.Contains($k)) { $warn.Add("options.ini : ligne ignorée (option inconnue) : $line"); continue }
+            if ($null -eq $v -or -not $opt.Contains($k)) { $inconnues.Add($line); continue }
             $opt[$k] = $v
         }
     }
+    # La langue d'abord : les avertissements sont écrits dans celle-ci.
+    Set-AllyLangue $opt.langue
+    $warn = New-Object System.Collections.Generic.List[string]
+    foreach ($line in $inconnues) { $warn.Add((T 'opt.inconnue' $line)) }
     [pscustomobject]@{ Options = $opt; Avertissements = $warn }
 }
 
-# Lève une erreur en français si une valeur n'est pas permise.
+# Lève une erreur (dans la langue choisie) si une valeur n'est pas permise.
 function Test-AllyOptions($opt) {
     $b = "$($opt.budget_textures)"
-    if ($b -notmatch '^\d+$' -or [int]$b -lt 1200 -or [int]$b -gt 3000) { throw "budget_textures vaut un nombre de Mo entre 1200 et 3000, pas « $b »" }
+    if ($b -notmatch '^\d+$' -or [int]$b -lt 1200 -or [int]$b -gt 3000) { throw (T 'opt.budget' $b) }
     foreach ($k in $AllyChoix.Keys) {
         $c = $AllyChoix[$k]
         $permis = if ($c -is [System.Collections.IDictionary]) { @($c.Keys) } else { @($c) }
-        if ($permis -notcontains "$($opt[$k])") { throw "$k vaut $($permis -join ', '), pas « $($opt[$k]) »" }
+        if ($permis -notcontains "$($opt[$k])") { throw (T 'opt.valeur' $k ($permis -join ', ') $opt[$k]) }
     }
 }
 
@@ -97,7 +113,7 @@ function Test-AllyJeuDossier([string]$dir) {
     $dir -and (Test-Path -LiteralPath (Join-Path $dir $AllyJeuExe) -PathType Leaf)
 }
 function Set-AllyJeuDossier([string]$dir) {
-    if (-not (Test-AllyJeuDossier $dir)) { throw "pas de $AllyJeuExe dans $dir" }
+    if (-not (Test-AllyJeuDossier $dir)) { throw (T 'jeu.pasexe' $AllyJeuExe $dir) }
     [IO.File]::WriteAllText($AllyJeuFichier, "$dir`r`n", (New-Object System.Text.UTF8Encoding $false))
 }
 
@@ -125,6 +141,10 @@ function Set-AllyReglagesJeu($opt) {
     $want.frame_generator = 'fsr'
     $want.frame_generation = $(if ($fg) { '2x' } else { 'off' })
     $want.frame_gen = $(if ($fg) { 'fsr 3.1 2x' } else { 'off' })
+    # AMD Anti-Lag 2 : seulement par settings.ini (pas de JAXE_ANTILAG2), pour que le menu F10 puisse le changer en partie.
+    $want.anti_lag = $opt.anti_lag
+    # Langue du menu F10 du jeu : celle du lanceur (le menu peut la changer en partie).
+    $want.language = $script:AllyLangue
     $file = Join-Path $AllyData 'settings.ini'
     New-Item -ItemType Directory -Force $AllyData | Out-Null
     $lines = New-Object System.Collections.Generic.List[string]
@@ -159,7 +179,7 @@ function Set-AllyVariables($opt, [string]$gameDir) {
         JAXE_DATA_DIR = Join-Path $AllyRacine 'data'
         JAXE_FSR_PATH = Join-Path $AllyBin 'fsr'; JAXE_DLSS_PATH = Join-Path $AllyBin 'dlss'; JAXE_XESS_PATH = Join-Path $AllyBin 'xess'
         JAXE_RELEASE = '2026.12.11.1'
-        JAXE_DISPLAY_MODE = 'borderless'; JAXE_CONTROLS = 'auto'; JAXE_UPSCALER = 'fsr'; JAXE_ANTILAG2 = '1'
+        JAXE_DISPLAY_MODE = 'borderless'; JAXE_CONTROLS = 'auto'; JAXE_UPSCALER = 'fsr'
         # Radeon 780M = RDNA 3 : chaque barrière envoyée comme le jeu la demande (plantages 0x887A0005).
         JAXE_BARRIER_DEDUP = '0'
         # 16 fils sur le Z1 Extreme.
@@ -170,6 +190,8 @@ function Set-AllyVariables($opt, [string]$gameDir) {
         JAXE_LOAD_RESET = '0'; JAXE_PIPELINE_SMOOTH = '1'
         # Pas de mods injectés : moins de RAM.
         JAXE_NO_MODS = '1'
+        # Menu F10 et panneau F9 aux couleurs d'Ally : aspect sombre du moteur, accent orange, fond graphite.
+        JAXE_THEME = 'red'; JAXE_THEME_ACCENT = $AllyCouleurAccent; JAXE_THEME_BG = $AllyCouleurFond
     }
     # Correctif plantage AMD : change les shaders traduits, donc les reconstruit une fois.
     if ($opt.correctif_amd -eq 'on') { $v.JAXE_HEAP_FIRST_LANE = '1'; $v.JAXE_MESH_COUNTS = 'exact' } else { $v.JAXE_HEAP_FIRST_LANE = '0' }
@@ -184,10 +206,10 @@ function Set-AllyVariables($opt, [string]$gameDir) {
 function Start-AllyPartie($opt, [switch]$SansJeu) {
     Test-AllyOptions $opt
     $gameDir = Get-AllyJeuDossier
-    if (-not (Test-AllyJeuDossier $gameDir)) { throw "dossier du jeu introuvable ou sans $AllyJeuExe : choisis-le dans le lanceur" }
+    if (-not (Test-AllyJeuDossier $gameDir)) { throw (T 'jeu.introuvable' $AllyJeuExe) }
     $exe = Join-Path $AllyBin 'jaxe.exe'
-    if (-not (Test-Path -LiteralPath $exe)) { throw "bin\jaxe.exe manque (un antivirus l'a mis en quarantaine ?)" }
-    if (Get-Process jaxe -ErrorAction SilentlyContinue) { throw 'le jeu tourne déjà' }
+    if (-not (Test-Path -LiteralPath $exe)) { throw (T 'jeu.moteur') }
+    if (Get-Process jaxe -ErrorAction SilentlyContinue) { throw (T 'jeu.dejala') }
     New-Item -ItemType Directory -Force $AllyLogs | Out-Null
     $want = Set-AllyReglagesJeu $opt
     if (-not $SansJeu) { Backup-AllySauvegardes }
@@ -204,7 +226,35 @@ function Start-AllyPartie($opt, [switch]$SansJeu) {
     $p = Start-Process -FilePath $exe -WorkingDirectory $AllyRacine -ArgumentList $argsJeu -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput $log -RedirectStandardError "$log.err"
     $null = $p.Handle
+    # Relevé de la mémoire vidéo et de la RAM du jeu pendant la partie (fenêtre cachée, s'arrête avec le jeu).
+    $releve = Join-Path $AllyBin 'mesure-memoire.ps1'
+    if (Test-Path -LiteralPath $releve) {
+        try {
+            Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
+                '-File', "`"$releve`"", '-ProcessId', $p.Id, '-Fichier', "`"$(Get-AllyFichierMemoire "$log.err")`"") | Out-Null
+        } catch { }
+    }
     [pscustomobject]@{ Process = $p; Journal = $log; Commande = "$exe $($argsJeu -join ' ')"; Variables = $vars }
+}
+
+# logs\partie-<date>.log.err -> logs\partie-<date>.memoire.csv
+function Get-AllyFichierMemoire([string]$errLog) { $errLog -replace '\.log(\.err)?$', '.memoire.csv' }
+
+# Résumé du relevé : moyenne et plus haut, en Mo. $null si la partie n'a pas été relevée.
+function Get-AllyMemoire([string]$errLog) {
+    $csv = Get-AllyFichierMemoire $errLog
+    if (-not (Test-Path -LiteralPath $csv -PathType Leaf)) { return $null }
+    $rel = @(Import-Csv -LiteralPath $csv -Delimiter ';' | ForEach-Object {
+        $d = [int]$_.video_dediee_mo; $s = [int]$_.video_partagee_mo
+        [pscustomobject]@{ Dediee = $d; Partagee = $s; Video = $d + $s; Ram = [int]$_.ram_privee_mo }
+    })
+    if (-not $rel.Count) { return $null }
+    $pic = $rel | Sort-Object Video -Descending | Select-Object -First 1
+    [pscustomobject]@{
+        Releves = $rel.Count
+        VideoMoy = ($rel | Measure-Object Video -Average).Average; VideoMax = $pic.Video; VideoMaxDediee = $pic.Dediee; VideoMaxPartagee = $pic.Partagee
+        RamMoy = ($rel | Measure-Object Ram -Average).Average; RamMax = ($rel | Measure-Object Ram -Maximum).Maximum
+    }
 }
 
 # ---------- Bilan d'une partie, lu dans le journal du moteur ----------
@@ -239,31 +289,44 @@ function Get-AllyBilan([string]$errLog) {
     }
     $out = New-Object System.Collections.Generic.List[object]
     function Add-Ligne($t, $c = 'Normal') { $out.Add([pscustomobject]@{ Texte = $t; Couleur = $c }) }
-    Add-Ligne "Partie : $([IO.Path]::GetFileName($errLog) -replace '\.log\.err$', '')"
+    Add-Ligne (T 'bilan.partie' ([IO.Path]::GetFileName($errLog) -replace '\.log\.err$', ''))
     if ($fps.Count) {
         $f = ($fps | Measure-Object -Average).Average
         $p = ($prep | Measure-Object -Average).Average
-        Add-Ligne ('Dans le monde : {0:N1} images/s calculées par le jeu ({1:N0} min de jeu), préparation {2:N1} ms par image' -f $f, ($fps.Count * 5 / 60), $p)
+        Add-Ligne (T 'bilan.monde' $f ($fps.Count * 5 / 60) $p)
     } else {
-        Add-Ligne "Dans le monde : pas de mesure (la partie n'est pas arrivée dans le monde)." 'Moyen'
+        Add-Ligne (T 'bilan.monde.aucun') 'Moyen'
     }
-    if ($full -eq 0) { Add-Ligne 'Budget de textures : jamais plein (les textures tiennent dans le budget)' 'Bon' }
-    else { Add-Ligne "Budget de textures plein : $full fois (le jeu a demandé plus de textures que le budget)" 'Moyen' }
+    if ($full -eq 0) { Add-Ligne (T 'bilan.budget.ok') 'Bon' }
+    else { Add-Ligne (T 'bilan.budget.plein' $full) 'Moyen' }
     $c = if ($long -eq 0) { 'Bon' } elseif ($long -le 5) { 'Moyen' } else { 'Mauvais' }
-    Add-Ligne ('Images de plus d''une demi-seconde : {0} (la pire : {1:N1} s)' -f $long, ($worst / 1000)) $c
-    if ($resident.Count) {
-        $min = ($resident | Measure-Object -Minimum).Minimum
-        $max = ($resident | Measure-Object -Maximum).Maximum
-        $c = if ($min -lt 500) { 'Mauvais' } else { 'Normal' }
-        Add-Ligne "Mémoire du jeu en RAM : de $min à $max Mo$(if ($min -lt 500) { ' (Windows lui a repris de la RAM : ferme les autres applis)' })" $c
+    Add-Ligne (T 'bilan.longues' $long ($worst / 1000)) $c
+    # Windows a repris de la RAM au jeu si sa mémoire en RAM (journal du moteur) est tombée sous 500 Mo.
+    $repris = $resident.Count -and ($resident | Measure-Object -Minimum).Minimum -lt 500
+    $note = $(if ($repris) { T 'bilan.repris' } else { '' })
+    $go = { param($mo) T 'bilan.go' ($mo / 1024) }
+    $mem = Get-AllyMemoire $errLog
+    if ($mem) {
+        if ($mem.VideoMax -le 0) { Add-Ligne (T 'bilan.video.na') 'Normal' }
+        else { Add-Ligne (T 'bilan.video' (& $go $mem.VideoMoy) (& $go $mem.VideoMax) (& $go $mem.VideoMaxDediee) (& $go $mem.VideoMaxPartagee)) }
+        $c = if ($repris) { 'Mauvais' } else { 'Normal' }
+        Add-Ligne (T 'bilan.ram' (& $go $mem.RamMoy) (& $go $mem.RamMax) $note) $c
+    } else {
+        Add-Ligne (T 'bilan.video.pasreleve') 'Normal'
+        if ($resident.Count) {
+            $min = ($resident | Measure-Object -Minimum).Minimum
+            $max = ($resident | Measure-Object -Maximum).Maximum
+            $c = if ($repris) { 'Mauvais' } else { 'Normal' }
+            Add-Ligne (T 'bilan.ram.journal' (& $go $min) (& $go $max) $note) $c
+        }
     }
-    if ($crash) { Add-Ligne 'Plantage de la carte graphique (device removed) dans ce journal.' 'Mauvais' }
+    if ($crash) { Add-Ligne (T 'bilan.plantage') 'Mauvais' }
     # Une valeur de settings.ini que le moteur ne connaît pas est ignorée : il le dit dans ses journaux.
     $ignored = @(foreach ($f in @(($errLog -replace '\.err$', ''), $errLog) | Select-Object -Unique) {
         if (Test-Path -LiteralPath $f -PathType Leaf) { Select-String -LiteralPath $f -Pattern 'settings.*ignored' | ForEach-Object { ($_.Line -replace "$esc\[[0-9;]*m", '').Trim() } }
     })
     if ($ignored.Count) {
-        Add-Ligne "Réglages ignorés par le moteur : $($ignored.Count)" 'Moyen'
+        Add-Ligne (T 'bilan.ignores' $ignored.Count) 'Moyen'
         $ignored | Select-Object -First 8 | ForEach-Object { Add-Ligne "  $_" 'Moyen' }
     }
     , $out

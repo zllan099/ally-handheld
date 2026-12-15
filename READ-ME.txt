@@ -1,0 +1,123 @@
+ALLY HANDHELD 2.1 — by VramZero
+===============================
+
+The pack for playing on a ROG Ally Z1 Extreme without running out of memory.
+Xbox Series S mode, 720p, FSR, tuned for the 16 GB the Ally shares between Windows and its GPU.
+
+No game files are included: you need your own copy.
+En français : voir LISEZ-MOI.txt.
+
+
+WHAT'S NEW IN 2.1
+-----------------
+  Fixed:
+    - Blue outlines around objects at night (umbrella, railings, distant trees):
+      global illumination goes from low to medium.
+    - AMD Anti-Lag: turning it off in the F10 menu did nothing. Now it works.
+    - "Last session" panel: a white bar, and text running past the panel.
+  New:
+    - English: Language picker at the top right of the launcher (the F10 menu follows too).
+    - F10 menu and F9 panel in Ally colours (graphite and orange), titled "Ally".
+    - AMD Anti-Lag option in the launcher.
+    - Video memory and RAM used by the game in the summary.
+  Details: CHANGELOG.md.
+
+
+WHAT YOU NEED
+-------------
+  - A ROG Ally Z1 Extreme (or a handheld PC with a Radeon 780M and 16 GB).
+  - Windows 11 up to date, AMD driver up to date.
+  - Your copy of the game (the folder with game_scarlett_master.exe in it).
+  - Recommended: Turbo mode on wall power in Armoury Crate.
+
+
+INSTALL
+-------
+  1. Unzip into a folder of your own (not inside the game folder).
+  2. Double-click  Ally Handheld Launcher.cmd.
+  3. Pick "English" in the Language box at the top right (Auto follows Windows).
+  4. "Browse…": select the game folder.
+  5. PLAY.
+
+  The first session builds the shaders once: 20 to 30 minutes on the start screen, with a
+  progress bar. Let it finish. Later sessions start quickly.
+
+
+BEFORE YOU PLAY
+---------------
+  Close Chrome, Discord, Steam and other heavy apps. On the Ally, every MB they take is missing
+  from the game, and that is what causes the big stutters. The launcher shows the free RAM and
+  the heavy apps that are open, and warns you before starting.
+
+
+WHY IT RUNS BETTER
+------------------
+  On the Ally, Windows' RAM and the GPU's memory are the same memory. Giving the game more memory
+  does not work: Windows takes it back and everything stutters. This pack does the opposite and
+  lowers what the game asks for:
+    - textures 2 levels down, and character, vehicle and prop textures at minimum;
+    - shorter draw distance;
+    - shadows, volumetric light, ray tracing structures, trees, water: at minimum;
+    - global illumination at medium (at low it draws blue outlines at night);
+    - a 2000 MB texture budget, just what the game asks for when it enters the world.
+  Measured on a ROG Ally Z1 Extreme: about 18 frames/s rendered in the world, textures within
+  the budget, and Windows no longer takes the game's memory back.
+
+  FSR 2x frame generation (optional) doubles the frames shown, about 30 to 36.
+
+
+LAUNCHER SETTINGS
+-----------------
+  Texture budget .......... 2000 MB recommended. Higher = fewer late textures, more RAM taken.
+  Texture detail .......... 2 levels down recommended (the leanest).
+  Draw distance ........... 0.5 recommended. Longer = objects change detail further from you.
+  Frames per second ....... 30 recommended.
+  Frame generation ........ Off or FSR 2x.
+  FSR quality ............. Performance recommended.
+  AMD Anti-Lag ............ On recommended. Can also be changed mid-game in the F10 menu (Anti-Lag 2).
+  AMD crash fix ........... Off recommended. Changing it rebuilds the shaders once (20 to 30 min).
+  Language ................ Auto (Windows' language), Français or English. Top right of the launcher.
+                            Also sets the language of the summary and the in-game F10 menu.
+  They are kept in options.ini and applied again every session. The in-game F10 menu can change
+  them during a session; they come back next session. The F10 menu and F9 panel use the
+  launcher's colours.
+
+  At the end of each session, the launcher shows a summary: frames/s, whether the texture budget
+  filled up, big stutters, video memory used (reserved for the GPU + taken from RAM) and RAM used
+  by the game. If the budget is often full, raise it to 2200; if the big stutters come back, go
+  down to 1800.
+
+
+TROUBLESHOOTING
+---------------
+  - The launcher does not open: use  Ally Handheld Console.cmd  (same settings, no window).
+  - "Logs" opens the logs\ folder: one log and one settings file per session.
+  - Your saves are in data\7952987A\saves; a copy is made before every session in
+    data\7952987A\auto-backups (the last 3).
+
+
+FOLDERS
+-------
+  Ally Handheld Launcher.cmd ... the launcher
+  Ally Handheld Console.cmd .... play without the launcher window
+  ally-handheld.ico ............ the icon, for a desktop shortcut
+  LISEZ-MOI.txt ................ this notice in French
+  READ-ME.txt .................. this notice
+  CHANGELOG.md ................. what changed in each version
+  options.ini .................. your settings
+  version.txt .................. the pack's version
+  bin\ ......................... the engine and the launcher's scripts
+  licences\ .................... licences of the components
+  data\, logs\ ................. made at the first session (saves, logs)
+
+  Desktop shortcut: right-click Ally Handheld Launcher.cmd > Show more options > Send to >
+  Desktop (create shortcut). Then right-click the shortcut > Properties > Change Icon > Browse >
+  ally-handheld.ico.
+
+
+LICENCES
+--------
+  Launcher and settings: VramZero, MIT licence (LICENSE.txt).
+  The engine and libraries shipped in bin\ keep their own licences: see licences\.
+  The in-game F10 menu comes from the jaxe engine; only its title is renamed "Ally"
+  (licences\MOTEUR.txt). Its colours come from the engine's own options, with no other change.

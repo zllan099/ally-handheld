@@ -1,10 +1,26 @@
-ALLY HANDHELD 2.0 — par VramZero
-==================================
+ALLY HANDHELD 2.1 — par VramZero
+================================
 
 Le pack pour jouer sur ROG Ally Z1 Extreme, sans débordement de mémoire.
 Mode Xbox Series S, 720p, FSR, réglé pour les 16 Go que l'Ally partage entre Windows et la carte graphique.
 
 Aucun fichier du jeu n'est inclus : il te faut ta propre copie.
+English: see READ-ME.txt.
+
+
+NOUVEAUTÉS DE LA 2.1
+--------------------
+  Corrigé :
+    - Contours bleus autour des objets la nuit (parasol, rambardes, arbres au loin) :
+      l'illumination globale passe de low à medium.
+    - Anti-Lag AMD : le couper dans le menu F10 restait sans effet. C'est réglé.
+    - Panneau « Dernière partie » : barre blanche et texte qui dépassait.
+  Nouveau :
+    - Anglais : choix Langue en haut à droite du lanceur (le menu F10 suit aussi).
+    - Menu F10 et panneau F9 aux couleurs d'Ally (graphite et orange), titre « Ally ».
+    - Option Anti-Lag AMD dans le lanceur.
+    - Mémoire vidéo et RAM utilisées par le jeu dans le bilan.
+  Détails : CHANGELOG.md.
 
 
 CE QU'IL TE FAUT
@@ -41,6 +57,7 @@ POURQUOI ÇA TOURNE MIEUX
     - textures 2 niveaux en dessous, et textures des personnages, véhicules et accessoires au minimum ;
     - distance d'affichage réduite ;
     - ombres, lumière volumétrique, structures du ray tracing, arbres, eau : au minimum ;
+    - illumination globale en medium (en low, elle dessine des contours bleus la nuit) ;
     - budget de textures de 2000 Mo, juste ce que le jeu demande en entrant dans le monde.
   Résultat mesuré sur une ROG Ally Z1 Extreme : environ 18 images/s calculées dans le monde,
   textures dans le budget, plus de mémoire reprise par Windows.
@@ -56,13 +73,18 @@ LES RÉGLAGES DU LANCEUR
   Images par seconde ...... 30 conseillé.
   Génération d'images ..... Off ou FSR 2x.
   Qualité FSR ............. Performance conseillé.
+  Anti-Lag AMD ............ On conseillé. Se change aussi en pleine partie dans le menu F10 (Anti-Lag 2).
   Correctif plantage AMD .. Off conseillé. Le changer reconstruit les shaders une fois (20 à 30 min).
+  Langue .................. Auto (celle de Windows), Français ou English. En haut à droite du lanceur.
+                            Change aussi la langue du bilan et du menu F10 du jeu.
   Ils sont gardés dans options.ini et réappliqués à chaque partie. Le menu F10 du jeu peut les
-  changer pendant une partie ; ils reviennent à la partie suivante.
+  changer pendant une partie ; ils reviennent à la partie suivante. Le menu F10 et le panneau F9
+  prennent les couleurs du lanceur.
 
   À la fin de chaque partie, le lanceur affiche un bilan : images/s, budget de textures plein ou
-  pas, grosses saccades, mémoire. Si le budget est souvent plein, monte-le à 2200 ; si les grosses
-  saccades reviennent, redescends à 1800.
+  pas, grosses saccades, mémoire vidéo utilisée (réservée à la carte + prise sur la RAM) et RAM
+  utilisée par le jeu. Si le budget est souvent plein, monte-le à 2200 ; si les grosses saccades
+  reviennent, redescends à 1800.
 
 
 EN CAS DE PROBLÈME
@@ -78,6 +100,8 @@ DOSSIERS
   Ally Handheld Launcher.cmd ... le lanceur
   Ally Handheld Console.cmd .... jouer sans la fenêtre du lanceur
   ally-handheld.ico ............ l'icône, pour un raccourci sur le bureau
+  READ-ME.txt .................. cette notice en anglais
+  CHANGELOG.md ................. les nouveautés de chaque version
   options.ini .................. tes réglages
   version.txt .................. la version du pack
   bin\ ......................... le moteur et les scripts du lanceur
@@ -93,3 +117,5 @@ LICENCES
 --------
   Lanceur et réglages : VramZero, licence MIT (fichier LICENSE.txt).
   Le moteur et les bibliothèques fournis dans bin\ gardent leurs propres licences : voir licences\.
+  Le menu F10 du jeu vient du moteur jaxe, dont seul le titre est renommé « Ally » (licences\MOTEUR.txt).
+  Ses couleurs viennent des options du moteur, sans autre modification.

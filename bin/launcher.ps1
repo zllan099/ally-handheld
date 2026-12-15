@@ -3,10 +3,12 @@
 # ally-commun.ps1, comme pour le lanceur console.
 #
 # -Test : construit la fenêtre hors de l'écran, en fait une image (-Capture <fichier.png>) et se ferme.
-param([switch]$Test, [string]$Capture = '')
+# -Langue fr|en : cette langue pour cette fois (sinon celle d'options.ini).
+param([switch]$Test, [string]$Capture = '', [ValidateSet('', 'auto', 'fr', 'en')][string]$Langue = '')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 . (Join-Path $PSScriptRoot 'ally-commun.ps1')
+$script:moi = $PSCommandPath
 
 # Net sur l'écran de l'Ally (mise à l'échelle 150 %) : la fenêtre gère elle-même sa taille.
 Add-Type -Namespace AllyNative -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
@@ -16,6 +18,11 @@ Add-Type -Namespace AllyNative -Name Dpi -MemberDefinition '[DllImport("user32.d
 function Show-AllyErreur([string]$msg) { [void][System.Windows.Forms.MessageBox]::Show($msg, $AllyNom, 'OK', 'Error') }
 
 try {
+    # Les options d'abord : la langue de la fenêtre en dépend.
+    $lu = Read-AllyOptions
+    $opt = $lu.Options
+    if ($Langue) { Set-AllyLangue $Langue }
+
     # ---------- Apparence ----------
     # Taille : celle de la mise à l'échelle de Windows, réduite si la fenêtre (1000 x 730) ne tient pas à l'écran
     # (l'Ally en 150 % n'a que 672 points de haut sous la barre des tâches). Les polices suivent la même réduction.
@@ -35,7 +42,7 @@ try {
     $fNormal = Police 'Segoe UI' 10.5
     $fGros = Police 'Segoe UI Semibold' 18
     $fBouton = Police 'Segoe UI Black' 20
-    $fBilan = Police 'Segoe UI' 9.5
+    $fBilan = Police 'Segoe UI' 9
 
     function New-Label($parent, [string]$texte, $x, $y, $w, $h, $font = $fNormal, $couleur = $cTexte) {
         $l = New-Object System.Windows.Forms.Label
@@ -68,7 +75,7 @@ try {
         $c.Location = New-Object System.Drawing.Point((S 220), (S ($y + 2))); $c.Width = S 330
         $valeurs = New-Object System.Collections.Generic.List[string]
         foreach ($t in $items.Keys) { [void]$c.Items.Add($t); $valeurs.Add([string]$items[$t]) }
-        if ($valeurs -notcontains $valeur) { [void]$c.Items.Add("$valeur (de options.ini)"); $valeurs.Add($valeur) }
+        if ($valeurs -notcontains $valeur) { [void]$c.Items.Add((T 'f.deoptions' $valeur)); $valeurs.Add($valeur) }
         $c.Tag = $valeurs
         $c.SelectedIndex = $valeurs.IndexOf($valeur)
         if ($aide) { $script:bulles.SetToolTip($c, $aide) }
@@ -99,111 +106,133 @@ try {
 
     # En-tête
     [void](New-Label $form 'ALLY HANDHELD' 30 14 520 52 $fTitre $cAccent)
-    [void](New-Label $form "version $AllyVersion  ·  par $AllyAuteur" 33 62 520 24 $fSousTitre $cDiscret)
-    $l = New-Label $form "ROG Ally Z1 Extreme  ·  Xbox Series S  ·  720p" 560 30 410 30 $fSousTitre $cDiscret
+    [void](New-Label $form (T 'f.version' $AllyVersion $AllyAuteur) 33 62 520 24 $fSousTitre $cDiscret)
+    $l = New-Label $form "ROG Ally Z1 Extreme  ·  Xbox Series S  ·  720p" 500 16 470 28 $fSousTitre $cDiscret
     $l.TextAlign = 'MiddleRight'
+    # Langue : changer relance le lanceur dans la nouvelle langue (les réglages affichés sont gardés).
+    $l = New-Label $form (T 'f.langue') 600 52 212 30 $fSousTitre $cDiscret
+    $l.TextAlign = 'MiddleRight'
+    $cLangue = New-Object System.Windows.Forms.ComboBox
+    $cLangue.DropDownStyle = 'DropDownList'; $cLangue.Font = $fSousTitre; $cLangue.FlatStyle = 'Flat'
+    $cLangue.BackColor = $cChamp; $cLangue.ForeColor = $cTexte
+    $cLangue.Location = New-Object System.Drawing.Point((S 820), (S 54)); $cLangue.Width = S 150
+    $cLangue.Tag = New-Object System.Collections.Generic.List[string]
+    $langues = [ordered]@{ 'Auto (Windows)' = 'auto'; 'Français' = 'fr'; 'English' = 'en' }
+    foreach ($t in $langues.Keys) { [void]$cLangue.Items.Add($t); $cLangue.Tag.Add($langues[$t]) }
+    $cLangue.SelectedIndex = [math]::Max(0, $cLangue.Tag.IndexOf("$($opt.langue)"))
+    $script:bulles.SetToolTip($cLangue, (T 'f.langue.aide'))
+    $form.Controls.Add($cLangue)
 
     # ---------- Réglages ----------
-    $lu = Read-AllyOptions
-    $opt = $lu.Options
-    $pR = New-Panneau 30 100 570 470 'RÉGLAGES'
-    [void](New-Label $pR 'Dossier du jeu' 18 48 200 34)
+    $pR = New-Panneau 30 100 570 470 (T 'f.reglages')
+    [void](New-Label $pR (T 'f.dossier') 18 48 200 34)
     $tJeu = New-Object System.Windows.Forms.TextBox
     $tJeu.ReadOnly = $true; $tJeu.Font = $fNormal; $tJeu.BackColor = $cChamp; $tJeu.ForeColor = $cTexte; $tJeu.BorderStyle = 'FixedSingle'
     $tJeu.Location = New-Object System.Drawing.Point((S 220), (S 52)); $tJeu.Width = S 225
     $tJeu.Text = Get-AllyJeuDossier
     $pR.Controls.Add($tJeu)
-    $bJeu = New-Bouton $pR 'Choisir…' 452 50 98 32
-    $budgets = [ordered]@{ '1600 Mo' = '1600'; '1800 Mo' = '1800'; '2000 Mo (conseillé)' = '2000'; '2200 Mo' = '2200'; '2500 Mo' = '2500' }
-    $cBudget = New-Choix $pR 'Budget de textures' 92 $budgets $opt.budget_textures `
-        "Mémoire gardée pour les textures. Plus haut = moins de textures en retard, mais plus de RAM prise à Windows (grosses saccades au-delà de 2500)."
-    $cTextures = New-Choix $pR 'Détail des textures' 136 ([ordered]@{ '2 niveaux en dessous (conseillé)' = '2'; '1 niveau en dessous' = '1'; 'Pleine qualité' = '0' }) $opt.textures_en_dessous `
-        "Chaque niveau en dessous retire environ les trois quarts de la mémoire des textures les plus proches."
-    $cDistance = New-Choix $pR "Distance d'affichage" 180 ([ordered]@{ '0.5 (conseillé)' = '0.5'; '0.75' = '0.75'; '1 (celle du jeu)' = '1' }) $opt.distance `
-        "Plus court = moins d'objets au loin, donc moins de textures à charger. Plus long = les objets changent de détail plus loin de toi."
-    $cFps = New-Choix $pR 'Images par seconde' 224 ([ordered]@{ '30 (conseillé)' = '30'; '40' = '40'; '60' = '60' }) $opt.images_par_seconde `
-        "Le maximum visé par le jeu. Sur l'Ally, il calcule environ 18 images/s dans le monde."
-    $cFg = New-Choix $pR "Génération d'images" 268 ([ordered]@{ 'Off' = 'off'; 'FSR 2x (plus fluide à l''œil)' = '2x' }) $opt.generation_images `
-        "FSR invente une image entre deux vraies : environ deux fois plus d'images affichées. Les commandes restent au rythme des vraies images."
-    $cFsr = New-Choix $pR 'Qualité FSR' 312 ([ordered]@{ 'Performance (conseillé)' = 'performance'; 'Équilibré' = 'balanced'; 'Qualité' = 'quality'; 'Ultra performance' = 'ultra-performance' }) $opt.upscaler `
-        "Taille de l'image calculée avant d'être agrandie en 720p. Performance = le meilleur compromis sur l'Ally."
-    $cAmd = New-Choix $pR 'Correctif plantage AMD' 356 ([ordered]@{ 'Off (conseillé)' = 'off'; 'On (reconstruit les shaders une fois)' = 'on' }) $opt.correctif_amd `
-        "Correctif de jaxe pour certains plantages des cartes AMD. Le changer reconstruit tous les shaders une fois (20 à 30 minutes)."
+    $bJeu = New-Bouton $pR (T 'f.choisir') 452 50 98 32
+    $budgets = [ordered]@{}
+    foreach ($b in 1600, 1800, 2000, 2200, 2500) { $txt = T 'f.mo' $b; if ($b -eq 2000) { $txt = T 'f.conseille' $txt }; $budgets[$txt] = "$b" }
+    $cBudget = New-Choix $pR (T 'f.budget') 92 $budgets $opt.budget_textures (T 'f.budget.aide')
+    $cTextures = New-Choix $pR (T 'f.textures') 134 ([ordered]@{ (T 'f.conseille' (T 'f.tex2')) = '2'; (T 'f.tex1') = '1'; (T 'f.tex0') = '0' }) $opt.textures_en_dessous (T 'f.textures.aide')
+    $cDistance = New-Choix $pR (T 'f.distance') 176 ([ordered]@{ (T 'f.conseille' '0.5') = '0.5'; '0.75' = '0.75'; (T 'f.dist1') = '1' }) $opt.distance (T 'f.distance.aide')
+    $cFps = New-Choix $pR (T 'f.fps') 218 ([ordered]@{ (T 'f.conseille' '30') = '30'; '40' = '40'; '60' = '60' }) $opt.images_par_seconde (T 'f.fps.aide')
+    $cFg = New-Choix $pR (T 'f.fg') 260 ([ordered]@{ 'Off' = 'off'; (T 'f.fg2x') = '2x' }) $opt.generation_images (T 'f.fg.aide')
+    $cFsr = New-Choix $pR (T 'f.fsr') 302 ([ordered]@{ (T 'f.conseille' 'Performance') = 'performance'; (T 'f.fsr.bal') = 'balanced'; (T 'f.fsr.qual') = 'quality'; 'Ultra performance' = 'ultra-performance' }) $opt.upscaler (T 'f.fsr.aide')
+    $cLag = New-Choix $pR (T 'f.lag') 344 ([ordered]@{ (T 'f.conseille' 'On') = 'on'; 'Off' = 'off' }) $opt.anti_lag (T 'f.lag.aide')
+    $cAmd = New-Choix $pR (T 'f.amd') 386 ([ordered]@{ (T 'f.conseille' 'Off') = 'off'; (T 'f.amd.on') = 'on' }) $opt.correctif_amd (T 'f.amd.aide')
     $kRam = New-Object System.Windows.Forms.CheckBox
-    $kRam.Text = 'Vérifier la RAM avant de jouer'; $kRam.Font = $fNormal; $kRam.ForeColor = $cTexte
-    $kRam.Location = New-Object System.Drawing.Point((S 18), (S 408)); $kRam.Size = New-Object System.Drawing.Size((S 520), (S 34))
+    $kRam.Text = T 'f.verifram'; $kRam.Font = $fNormal; $kRam.ForeColor = $cTexte
+    $kRam.Location = New-Object System.Drawing.Point((S 18), (S 428)); $kRam.Size = New-Object System.Drawing.Size((S 520), (S 34))
     $kRam.Checked = ($opt.verif_ram -eq 'on')
     $pR.Controls.Add($kRam)
 
     # ---------- Mémoire ----------
-    $pM = New-Panneau 620 100 350 215 'MÉMOIRE'
-    $lRam = New-Label $pM 'RAM libre : …' 18 44 320 40 $fGros
-    $lApplis = New-Label $pM 'Applis qui prennent de la RAM au jeu :' 18 86 320 24 $fSousTitre $cDiscret
-    $lbApplis = New-Object System.Windows.Forms.ListBox
-    $lbApplis.Font = $fSousTitre; $lbApplis.BackColor = $cPanneau; $lbApplis.ForeColor = $cMoyen; $lbApplis.BorderStyle = 'None'
-    $lbApplis.Location = New-Object System.Drawing.Point((S 18), (S 112)); $lbApplis.Size = New-Object System.Drawing.Size((S 314), (S 90))
-    $pM.Controls.Add($lbApplis)
+    $pM = New-Panneau 620 100 350 170 (T 'f.memoire')
+    $lRam = New-Label $pM (T 'f.ramlibre.attente') 18 44 320 40 $fGros
+    $lApplis = New-Label $pM (T 'f.applis') 18 86 320 24 $fSousTitre $cDiscret
+    # Les applis sur une ou deux lignes (coupées par « … » si elles ne tiennent pas).
+    $lApplisListe = New-Label $pM '' 18 110 314 50 $fSousTitre $cMoyen
+    $lApplisListe.TextAlign = 'TopLeft'; $lApplisListe.AutoEllipsis = $true
 
     # ---------- Dernière partie ----------
-    $pB = New-Panneau 620 330 350 240 'DERNIÈRE PARTIE'
+    $pB = New-Panneau 620 285 350 285 (T 'f.derniere')
     $rtBilan = New-Object System.Windows.Forms.RichTextBox
-    $rtBilan.ReadOnly = $true; $rtBilan.BorderStyle = 'None'; $rtBilan.Font = $fBilan
+    $rtBilan.ReadOnly = $true; $rtBilan.BorderStyle = 'None'; $rtBilan.Font = $fBilan; $rtBilan.ScrollBars = 'Vertical'
     $rtBilan.BackColor = $cPanneau; $rtBilan.ForeColor = $cTexte
-    $rtBilan.Location = New-Object System.Drawing.Point((S 18), (S 44)); $rtBilan.Size = New-Object System.Drawing.Size((S 316), (S 184))
+    $rtBilan.Location = New-Object System.Drawing.Point((S 18), (S 44)); $rtBilan.Size = New-Object System.Drawing.Size((S 316), (S 230))
     $pB.Controls.Add($rtBilan)
 
     # ---------- Bas ----------
-    $bJouer = New-Bouton $form 'JOUER' 30 588 570 70 $fBouton $cAccent
-    $bJournaux = New-Bouton $form 'Journaux' 620 588 170 70 $fNormal
-    $bAide = New-Bouton $form 'Aide' 800 588 170 70 $fNormal
+    $bJouer = New-Bouton $form (T 'f.jouer') 30 588 570 70 $fBouton $cAccent
+    $bJournaux = New-Bouton $form (T 'f.journaux') 620 588 170 70 $fNormal
+    $bAide = New-Bouton $form (T 'f.aide') 800 588 170 70 $fNormal
     $lEtat = New-Label $form '' 30 660 940 28 $fSousTitre $cDiscret
 
     # ---------- Comportement ----------
     function Update-AllyRam {
         try {
             $ram = Get-AllyRam
-            $lRam.Text = ('RAM libre : {0:N1} Go' -f $ram.LibreGo)
+            $lRam.Text = T 'f.ramlibre' $ram.LibreGo
             $lRam.ForeColor = $(if ($ram.LibreGo -lt 5) { $cMoyen } else { $cBon })
-            $lbApplis.Items.Clear()
-            if ($ram.Applis.Count) { foreach ($a in $ram.Applis) { [void]$lbApplis.Items.Add(('{0}  —  {1} Mo' -f $a.Nom, $a.Mo)) }; $lbApplis.ForeColor = $cMoyen }
-            else { [void]$lbApplis.Items.Add('aucune, parfait'); $lbApplis.ForeColor = $cBon }
-        } catch { $lRam.Text = 'RAM libre : ?' }
+            if ($ram.Applis.Count) { $lApplisListe.Text = ($ram.Applis | ForEach-Object { T 'f.appli' $_.Nom ($_.Mo / 1024) }) -join '  ·  '; $lApplisListe.ForeColor = $cMoyen }
+            else { $lApplisListe.Text = T 'f.aucune'; $lApplisListe.ForeColor = $cBon }
+        } catch { $lRam.Text = T 'f.ramlibre.inconnue' }
     }
     function Show-AllyBilanFenetre([string]$journal) {
         $rtBilan.Clear()
-        if (-not $journal -or -not (Test-Path -LiteralPath $journal)) { $rtBilan.SelectionColor = $cDiscret; $rtBilan.AppendText("Pas encore de partie.`nAppuie sur JOUER !"); return }
+        if (-not $journal -or -not (Test-Path -LiteralPath $journal)) { $rtBilan.SelectionColor = $cDiscret; $rtBilan.AppendText((T 'f.pasdepartie')); return }
         $teintes = @{ Normal = $cTexte; Bon = $cBon; Moyen = $cMoyen; Mauvais = $cMauvais }
-        foreach ($l in (Get-AllyBilan $journal)) { $rtBilan.SelectionColor = $teintes[$l.Couleur]; $rtBilan.AppendText($l.Texte + "`n") }
+        $premiere = $true
+        foreach ($l in (Get-AllyBilan $journal)) {
+            if (-not $premiere) { $rtBilan.AppendText("`n") }
+            $rtBilan.SelectionColor = $teintes[$l.Couleur]; $rtBilan.AppendText($l.Texte); $premiere = $false
+        }
     }
     function Get-AllyOptionsFenetre {
         $o = [ordered]@{}
         $o.budget_textures = Get-Valeur $cBudget; $o.textures_en_dessous = Get-Valeur $cTextures; $o.distance = Get-Valeur $cDistance
         $o.images_par_seconde = Get-Valeur $cFps; $o.generation_images = Get-Valeur $cFg; $o.upscaler = Get-Valeur $cFsr
-        $o.correctif_amd = Get-Valeur $cAmd; $o.verif_ram = $(if ($kRam.Checked) { 'on' } else { 'off' })
+        $o.anti_lag = Get-Valeur $cLag; $o.correctif_amd = Get-Valeur $cAmd; $o.verif_ram = $(if ($kRam.Checked) { 'on' } else { 'off' })
+        $o.langue = Get-Valeur $cLangue
         $o
     }
     function Update-AllyEtat {
         $ok = Test-AllyJeuDossier $tJeu.Text
         $bJouer.Enabled = $ok -and -not $script:partie
+        $cLangue.Enabled = -not $script:partie
         $bJouer.BackColor = $(if ($bJouer.Enabled) { $cAccent } else { $cChamp })
         if ($script:partie) { return }
-        if (-not $ok) { $lEtat.Text = "Choisis le dossier du jeu (celui qui contient $AllyJeuExe)."; $lEtat.ForeColor = $cMoyen }
-        elseif (-not (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'jaxe\cache\pipelines'))) { $lEtat.Text = 'Première partie : le jeu prépare ses shaders une fois, 20 à 30 minutes sur l''écran de départ. Laisse-le finir.'; $lEtat.ForeColor = $cMoyen }
-        else { $lEtat.Text = "Prêt. Moteur : $AllyMoteur."; $lEtat.ForeColor = $cDiscret }
+        if (-not $ok) { $lEtat.Text = T 'f.etat.dossier' $AllyJeuExe; $lEtat.ForeColor = $cMoyen }
+        elseif (-not (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'jaxe\cache\pipelines'))) { $lEtat.Text = T 'f.etat.shaders'; $lEtat.ForeColor = $cMoyen }
+        else { $lEtat.Text = T 'f.etat.pret' $AllyMoteur; $lEtat.ForeColor = $cDiscret }
     }
 
     $bJeu.Add_Click({
         $d = New-Object System.Windows.Forms.FolderBrowserDialog
-        $d.Description = "Choisis le dossier du jeu (celui qui contient $AllyJeuExe)"
+        $d.Description = T 'f.dialogue' $AllyJeuExe
         if ($tJeu.Text -and (Test-Path -LiteralPath $tJeu.Text)) { $d.SelectedPath = $tJeu.Text }
         if ($d.ShowDialog($form) -eq 'OK') {
             if (Test-AllyJeuDossier $d.SelectedPath) { Set-AllyJeuDossier $d.SelectedPath; $tJeu.Text = $d.SelectedPath }
-            else { Show-AllyErreur "Pas de $AllyJeuExe dans ce dossier.`n$($d.SelectedPath)" }
+            else { Show-AllyErreur (T 'f.pasexe' $AllyJeuExe $d.SelectedPath) }
         }
         Update-AllyEtat
     })
     $bJournaux.Add_Click({ New-Item -ItemType Directory -Force $AllyLogs | Out-Null; Start-Process explorer.exe $AllyLogs })
-    $bAide.Add_Click({ $f = Join-Path $AllyRacine 'LISEZ-MOI.txt'; if (Test-Path -LiteralPath $f) { Start-Process notepad.exe "`"$f`"" } })
+    $bAide.Add_Click({
+        $f = Join-Path $AllyRacine (T 'f.lisezmoi')
+        if (-not (Test-Path -LiteralPath $f)) { $f = Join-Path $AllyRacine 'LISEZ-MOI.txt' }
+        if (Test-Path -LiteralPath $f) { Start-Process notepad.exe "`"$f`"" }
+    })
+    $cLangue.Add_SelectedIndexChanged({
+        if ($script:partie -or $Test) { return }
+        try {
+            Save-AllyOptions (Get-AllyOptionsFenetre)
+            Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$script:moi`"")
+            $form.Close()
+        } catch { Show-AllyErreur $_.Exception.Message }
+    })
 
     $bJouer.Add_Click({
         try {
@@ -212,19 +241,19 @@ try {
             if ($o.verif_ram -eq 'on') {
                 $ram = Get-AllyRam
                 if ($ram.Alerte) {
-                    $liste = ($ram.Applis | ForEach-Object { "  •  $($_.Nom) : $($_.Mo) Mo" }) -join "`n"
-                    $msg = ('RAM libre : {0:N1} Go.' -f $ram.LibreGo) + "`n`n"
-                    if ($liste) { $msg += "Ces applis prennent de la RAM au jeu :`n$liste`n`n" }
-                    $msg += "Ferme-les pour éviter les grosses saccades.`n`nLancer quand même ?"
+                    $liste = ($ram.Applis | ForEach-Object { T 'f.alerte.appli' $_.Nom $_.Mo }) -join "`n"
+                    $msg = (T 'f.alerte.ram' $ram.LibreGo) + "`n`n"
+                    if ($liste) { $msg += (T 'f.alerte.applis') + "`n$liste`n`n" }
+                    $msg += T 'f.alerte.fin'
                     if ([System.Windows.Forms.MessageBox]::Show($form, $msg, $AllyNom, 'YesNo', 'Warning') -ne 'Yes') { Update-AllyRam; return }
                 }
             }
             $script:partie = Start-AllyPartie $o
             foreach ($c in $pR.Controls) { $c.Enabled = $false }
             Update-AllyEtat
-            $lEtat.Text = 'Le jeu tourne… Le bilan s''affichera ici à la fin de la partie.'; $lEtat.ForeColor = $cAccent
+            $lEtat.Text = T 'f.tourne'; $lEtat.ForeColor = $cAccent
             $form.WindowState = 'Minimized'
-        } catch { $script:partie = $null; Show-AllyErreur "Impossible de lancer le jeu :`n$($_.Exception.Message)"; Update-AllyEtat }
+        } catch { $script:partie = $null; Show-AllyErreur (T 'f.erreur.lancer' $_.Exception.Message); Update-AllyEtat }
     })
 
     $minuterie = New-Object System.Windows.Forms.Timer
@@ -260,12 +289,15 @@ try {
                 $form.DrawToBitmap($img, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height)))
                 $img.Save($Capture, [System.Drawing.Imaging.ImageFormat]::Png); $img.Dispose()
             }
+            # Le bilan tient-il dans son panneau sans défiler ? (bas de la dernière ligne <= hauteur visible)
+            $bas = $rtBilan.GetPositionFromCharIndex([math]::Max(0, $rtBilan.TextLength - 1)).Y + $rtBilan.Font.Height
+            $script:bilanTient = '{0} (texte {1} px, panneau {2} px)' -f $(if ($bas -le $rtBilan.ClientSize.Height) { 'oui' } else { 'non' }), $bas, $rtBilan.ClientSize.Height
             $form.Close()
         }
     })
     $form.Add_FormClosing({
         if ($script:partie -and -not $Test) {
-            if ([System.Windows.Forms.MessageBox]::Show($form, 'Le jeu tourne encore. Fermer le lanceur quand même ? (le jeu continue)', $AllyNom, 'YesNo', 'Question') -ne 'Yes') { $_.Cancel = $true }
+            if ([System.Windows.Forms.MessageBox]::Show($form, (T 'f.fermer'), $AllyNom, 'YesNo', 'Question') -ne 'Yes') { $_.Cancel = $true }
         }
     })
 
@@ -279,9 +311,10 @@ try {
     if ($Test) {
         Write-Output ('fenêtre OK : échelle {0:N2}, {1} éléments dans Réglages, budget {2}, génération {3}, bouton JOUER actif : {4}' -f $script:echelle, $pR.Controls.Count, (Get-Valeur $cBudget), (Get-Valeur $cFg), $bJouer.Enabled)
         Write-Output "bilan affiché :"; $rtBilan.Lines | ForEach-Object { Write-Output "  $_" }
+        Write-Output "bilan tient dans son panneau : $script:bilanTient"
         Write-Output "état : $($lEtat.Text)"
     }
 } catch {
     if ($Test) { throw }
-    Show-AllyErreur "Le lanceur a rencontré une erreur :`n$($_.Exception.Message)`n`nTu peux jouer avec Ally Handheld Console.cmd en attendant."
+    Show-AllyErreur (T 'f.erreur' $_.Exception.Message)
 }

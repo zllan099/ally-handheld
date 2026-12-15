@@ -1,6 +1,19 @@
 Moteur (bin\jaxe.exe, bin\shader-replace\, bin\profiles\, bin\bindings.ini)
 
-jaxe version 2026.12.11.1, non modifie, sous licence GNU General Public License
-version 3 ou ulterieure : voir GPL-3.0.txt dans ce dossier.
+jaxe version 2026.12.11.1, sous licence GNU General Public License version 3 ou ultérieure :
+voir GPL-3.0.txt dans ce dossier.
 
-Code source correspondant : https://git.gtahub.st/MrEikka/jaxe (version 2026.12.11.1).
+Modifié le 2026-12-15 par VramZero : dans bin\jaxe.exe, seul le titre du menu F10 est renommé
+(« jaxe » devient « Ally » dans les 7 titres du menu, un par langue, soit 28 octets).
+Tout le reste est identique à jaxe 2026.12.11.1.
+
+Les couleurs du menu F10 et du panneau F9 (graphite et orange) ne modifient pas le binaire : le lanceur
+les donne au moteur par ses options JAXE_THEME, JAXE_THEME_ACCENT et JAXE_THEME_BG.
+
+  SHA-256 de jaxe.exe original : 2f2ce2c8a1dc18ee0045a0529815dfd3c11a48de698feb70bd6c538b988518bf
+  SHA-256 de jaxe.exe livré    : 155d415e835b3fe647ab869cbbc86e940790d2892cb569ba797b75942ebbd30c
+
+Code source correspondant :
+  - jaxe 2026.12.11.1 : https://git.gtahub.st/MrEikka/jaxe
+  - la modification : le script outils/renommer-menu.ps1 de https://github.com/zllan099/ally-handheld
+    (il refait exactement ce fichier à partir de jaxe.exe original).

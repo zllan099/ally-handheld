@@ -20,12 +20,16 @@ if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -For
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 New-Item -ItemType Directory -Force $dest | Out-Null
 
+# Le moteur livré doit être celui décrit dans licences\MOTEUR.txt : jaxe 2026.12.11.1 avec le menu F10 renommé.
+$moteur = (Get-FileHash -LiteralPath (Join-Path $pack 'bin\jaxe.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($moteur -ne '155d415e835b3fe647ab869cbbc86e940790d2892cb569ba797b75942ebbd30c') { throw "bin\jaxe.exe n'est pas le moteur renommé décrit dans licences\MOTEUR.txt : lance d'abord outils\renommer-menu.ps1" }
+
 # Ce qui part dans la version publique : rien de data\, logs\, game-dir.txt, des .bak ni de outils\.
 Copy-Item -LiteralPath (Join-Path $pack 'bin') -Destination $dest -Recurse
 # (Filtre par Where-Object : avec -LiteralPath, PowerShell 5.1 ignore -Include et prendrait tous les fichiers.)
 Get-ChildItem -LiteralPath (Join-Path $dest 'bin') -Recurse -File | Where-Object { '.log', '.bak', '.tmp' -contains $_.Extension } | Remove-Item -Force
 Copy-Item -LiteralPath (Join-Path $pack 'licences') -Destination $dest -Recurse
-foreach ($f in 'Ally Handheld Launcher.cmd', 'Ally Handheld Console.cmd', 'ally-handheld.ico', 'LISEZ-MOI.txt') { Copy-Item -LiteralPath (Join-Path $pack $f) -Destination $dest }
+foreach ($f in 'Ally Handheld Launcher.cmd', 'Ally Handheld Console.cmd', 'ally-handheld.ico', 'LISEZ-MOI.txt', 'READ-ME.txt', 'CHANGELOG.md') { Copy-Item -LiteralPath (Join-Path $pack $f) -Destination $dest }
 [IO.File]::WriteAllText((Join-Path $dest 'version.txt'), "$AllyVersion`r`n", (New-Object System.Text.UTF8Encoding $false))
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'options.modele.ini') -Destination (Join-Path $dest 'options.ini')
 Copy-Item -LiteralPath (Join-Path $pack 'LICENSE') -Destination (Join-Path $dest 'LICENSE.txt')

@@ -1,0 +1,20 @@
+# Seul le code source va dans le dépôt. Tout le reste reste sur ton PC :
+# sauvegardes (data/), journaux (logs/), dossier du jeu (game-dir.txt), tes réglages (options.ini),
+# copies .bak, et les binaires du moteur (bin/*.exe, *.dll...), livrés dans le zip des Releases.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/LISEZ-MOI.txt
+!/Ally Handheld Launcher.cmd
+!/Ally Handheld Console.cmd
+!/ally-handheld.ico
+!/bin/
+/bin/*
+!/bin/*.ps1
+!/licences/
+!/outils/
+!/docs/
+*.bak
+*.log

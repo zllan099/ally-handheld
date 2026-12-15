@@ -1,0 +1,5 @@
+bin\D3D12\*.dll : Microsoft DirectX 12 Agility SDK, (c) Microsoft Corporation (voir DirectX-Agility-SDK.txt).
+bin\msvcp140.dll, bin\vcruntime140.dll, bin\vcruntime140_1.dll : Microsoft Visual C++ Redistributable,
+(c) Microsoft Corporation, redistribuables selon les termes de licence de Microsoft Visual Studio :
+https://visualstudio.microsoft.com/license-terms/
+bin\SDL3.dll : SDL 3, licence zlib (voir SDL3.txt).

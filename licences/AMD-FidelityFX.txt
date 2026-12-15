@@ -1,0 +1,3 @@
+bin\fsr\*.dll : AMD FidelityFX SDK (FSR), (c) Advanced Micro Devices, Inc.
+Distribues selon la licence du FidelityFX SDK :
+https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK

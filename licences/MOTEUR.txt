@@ -1,0 +1,6 @@
+Moteur (bin\jaxe.exe, bin\shader-replace\, bin\profiles\, bin\bindings.ini)
+
+jaxe version 2026.12.11.1, non modifie, sous licence GNU General Public License
+version 3 ou ulterieure : voir GPL-3.0.txt dans ce dossier.
+
+Code source correspondant : https://git.gtahub.st/MrEikka/jaxe (version 2026.12.11.1).

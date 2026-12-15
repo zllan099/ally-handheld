@@ -1,0 +1,95 @@
+ALLY HANDHELD 2.0 — par VramZero
+==================================
+
+Le pack pour jouer sur ROG Ally Z1 Extreme, sans débordement de mémoire.
+Mode Xbox Series S, 720p, FSR, réglé pour les 16 Go que l'Ally partage entre Windows et la carte graphique.
+
+Aucun fichier du jeu n'est inclus : il te faut ta propre copie.
+
+
+CE QU'IL TE FAUT
+----------------
+  - Une ROG Ally Z1 Extreme (ou une console PC avec Radeon 780M et 16 Go).
+  - Windows 11 à jour, pilote AMD à jour.
+  - Ta copie du jeu (le dossier qui contient game_scarlett_master.exe).
+  - Conseillé : mode Turbo sur secteur dans Armoury Crate.
+
+
+INSTALLATION
+------------
+  1. Décompresse le zip dans un dossier à toi (pas dans le dossier du jeu).
+  2. Double-clique sur  Ally Handheld Launcher.cmd.
+  3. « Choisir… » : sélectionne le dossier du jeu.
+  4. JOUER.
+
+  La première partie prépare les shaders une fois : 20 à 30 minutes sur l'écran de départ,
+  avec une barre de progression. Laisse-la finir. Les parties suivantes démarrent vite.
+
+
+AVANT DE JOUER
+--------------
+  Ferme Chrome, Discord, Steam et les autres applis lourdes. Sur l'Ally, chaque Mo qu'elles
+  prennent manque au jeu, et c'est ce qui donne les grosses saccades. Le lanceur affiche la RAM
+  libre et la liste des applis gourmandes, et te prévient avant de lancer.
+
+
+POURQUOI ÇA TOURNE MIEUX
+------------------------
+  Sur l'Ally, la RAM de Windows et la mémoire de la carte graphique sont la même. Donner plus de
+  mémoire au jeu ne marche pas : Windows la lui reprend et tout saccade. Ce pack fait l'inverse,
+  il réduit ce que le jeu demande :
+    - textures 2 niveaux en dessous, et textures des personnages, véhicules et accessoires au minimum ;
+    - distance d'affichage réduite ;
+    - ombres, lumière volumétrique, structures du ray tracing, arbres, eau : au minimum ;
+    - budget de textures de 2000 Mo, juste ce que le jeu demande en entrant dans le monde.
+  Résultat mesuré sur une ROG Ally Z1 Extreme : environ 18 images/s calculées dans le monde,
+  textures dans le budget, plus de mémoire reprise par Windows.
+
+  La génération d'images FSR 2x (option) double les images affichées, environ 30 à 36.
+
+
+LES RÉGLAGES DU LANCEUR
+-----------------------
+  Budget de textures ...... 2000 Mo conseillé. Plus haut = moins de textures en retard, plus de RAM prise.
+  Détail des textures ..... 2 niveaux en dessous conseillé (le plus économe).
+  Distance d'affichage .... 0.5 conseillé. Plus long = les objets changent de détail plus loin de toi.
+  Images par seconde ...... 30 conseillé.
+  Génération d'images ..... Off ou FSR 2x.
+  Qualité FSR ............. Performance conseillé.
+  Correctif plantage AMD .. Off conseillé. Le changer reconstruit les shaders une fois (20 à 30 min).
+  Ils sont gardés dans options.ini et réappliqués à chaque partie. Le menu F10 du jeu peut les
+  changer pendant une partie ; ils reviennent à la partie suivante.
+
+  À la fin de chaque partie, le lanceur affiche un bilan : images/s, budget de textures plein ou
+  pas, grosses saccades, mémoire. Si le budget est souvent plein, monte-le à 2200 ; si les grosses
+  saccades reviennent, redescends à 1800.
+
+
+EN CAS DE PROBLÈME
+------------------
+  - Le lanceur ne s'ouvre pas : utilise  Ally Handheld Console.cmd  (mêmes réglages, sans fenêtre).
+  - « Journaux » ouvre le dossier logs\ : un journal et un fichier de réglages par partie.
+  - Tes sauvegardes sont dans data\7952987A\saves ; une copie est faite avant chaque partie
+    dans data\7952987A\auto-backups (les 3 dernières).
+
+
+DOSSIERS
+--------
+  Ally Handheld Launcher.cmd ... le lanceur
+  Ally Handheld Console.cmd .... jouer sans la fenêtre du lanceur
+  ally-handheld.ico ............ l'icône, pour un raccourci sur le bureau
+  options.ini .................. tes réglages
+  version.txt .................. la version du pack
+  bin\ ......................... le moteur et les scripts du lanceur
+  licences\ .................... licences des composants
+  data\, logs\ ................. créés à la première partie (sauvegardes, journaux)
+
+  Raccourci sur le bureau : clic droit sur Ally Handheld Launcher.cmd > Afficher d'autres options >
+  Envoyer vers > Bureau (créer un raccourci). Puis clic droit sur le raccourci > Propriétés >
+  Changer d'icône > Parcourir > ally-handheld.ico.
+
+
+LICENCES
+--------
+  Lanceur et réglages : VramZero, licence MIT (fichier LICENSE.txt).
+  Le moteur et les bibliothèques fournis dans bin\ gardent leurs propres licences : voir licences\.
